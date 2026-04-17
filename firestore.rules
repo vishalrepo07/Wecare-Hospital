@@ -1,0 +1,103 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: auth.uid
+    // Fields:
+    //   - uid: string (required) - Firebase Auth UID
+    //   - name: string (required) - Full name
+    //   - email: string (required, email format)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: appointments
+    // Document ID: auto-generated
+    // Fields:
+    //   - userId: string (required) - Owner UID
+    //   - userName: string (required)
+    //   - userEmail: string (required)
+    //   - department: string (required)
+    //   - doctorId: string (required)
+    //   - doctorName: string (required)
+    //   - date: string (required, YYYY-MM-DD)
+    //   - time: string (required)
+    //   - status: string (required, pending/confirmed/cancelled)
+    //   - createdAt: timestamp (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          request.auth.token.email == "vishalchaudhary7852@gmail.com"); // Default admin
+    }
+    
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      function isValidUser(data) {
+        return data.uid is string && data.uid == userId &&
+               data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+               data.email is string && (data.email == request.auth.token.email || isValidEmail(data.email)) &&
+               data.createdAt is timestamp;
+      }
+
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && hasOnlyAllowedFields(['uid', 'name', 'email', 'createdAt']);
+      allow update: if (isOwner(userId) && isValidUser(request.resource.data) && hasOnlyAllowedFields(['uid', 'name', 'email', 'createdAt']) && areImmutableFieldsUnchanged(['uid', 'createdAt'])) || isAdmin();
+    }
+
+    match /appointments/{appointmentId} {
+      function isValidAppointment(data) {
+        return data.userId is string && (data.userId == request.auth.uid || isAdmin()) &&
+               data.userName is string && data.userName.size() > 0 && data.userName.size() < 100 &&
+               data.userEmail is string && (data.userEmail == request.auth.token.email || isValidEmail(data.userEmail) || isAdmin()) &&
+               data.department is string && data.department.size() < 100 &&
+               data.doctorId is string && data.doctorId.size() < 100 &&
+               data.doctorName is string && data.doctorName.size() < 100 &&
+               data.date is string && data.date.matches("^\\d{4}-\\d{2}-\\d{2}$") &&
+               data.time is string && data.time.size() < 50 &&
+               data.status in ['pending', 'confirmed', 'cancelled'] &&
+               data.createdAt is timestamp;
+      }
+
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidAppointment(request.resource.data);
+      allow update: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin()) && isValidAppointment(request.resource.data);
+      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

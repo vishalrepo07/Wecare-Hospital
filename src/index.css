@@ -1,0 +1,47 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  
+  --color-brand-50: #f0f9ff;
+  --color-brand-100: #e0f2fe;
+  --color-brand-200: #bae6fd;
+  --color-brand-300: #7dd3fc;
+  --color-brand-400: #38bdf8;
+  --color-brand-500: #0ea5e9;
+  --color-brand-600: #0284c7;
+  --color-brand-700: #0369a1;
+  --color-brand-800: #075985;
+  --color-brand-900: #0c4a6e;
+}
+
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-900 font-sans antialiased;
+  }
+}
+
+@layer components {
+  .container-custom {
+    @apply max-w-7xl mx-auto px-4 sm:px-10 lg:px-10;
+  }
+
+  .sleek-panel {
+    @apply bg-white rounded-[20px] p-6 border border-slate-200 shadow-sm transition-shadow hover:shadow-md;
+  }
+
+  .sleek-hero {
+    @apply bg-gradient-to-br from-brand-600 to-brand-800 rounded-[24px] text-white overflow-hidden shadow-xl;
+  }
+
+  .sleek-card {
+    @apply bg-white rounded-2xl p-4 border border-slate-200 transition-all;
+  }
+
+  .sleek-button-primary {
+    @apply bg-brand-600 text-white font-bold py-3 px-6 rounded-xl hover:bg-brand-700 transition-all shadow-sm active:scale-95;
+  }
+}
+
+

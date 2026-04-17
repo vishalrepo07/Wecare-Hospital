@@ -1,0 +1,42 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Information about a registered patient",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "name": { "type": "string", "description": "Full name of the patient" },
+        "email": { "type": "string", "format": "email", "description": "Email address" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Account creation timestamp (Firestore Timestamp)" }
+      },
+      "required": ["uid", "name", "email", "createdAt"]
+    },
+    "Appointment": {
+      "title": "Appointment Booking",
+      "description": "Record of a scheduled medical consultation",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The UID of the patient" },
+        "doctorId": { "type": "string", "description": "The ID of the specialist" },
+        "department": { "type": "string", "description": "The medical department name" },
+        "date": { "type": "string", "format": "date", "description": "Consultation date (YYYY-MM-DD)" },
+        "time": { "type": "string", "description": "Consultation time slot" },
+        "notes": { "type": "string", "description": "Additional symptoms or notes" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "cancelled"], "description": "Current status of the booking" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Booking timestamp (Firestore Timestamp)" }
+      },
+      "required": ["userId", "doctorId", "department", "date", "time", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "User",
+      "description": "User profile documents indexed by auth UID"
+    },
+    "/appointments/{appointmentId}": {
+      "schema": "Appointment",
+      "description": "All appointment bookings"
+    }
+  }
+}
